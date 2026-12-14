@@ -1,4 +1,4 @@
-const CACHE = 'botanifer-v1';
+const CACHE = 'botanifer-v2';
 
 self.addEventListener('install', e => {
     e.waitUntil(
