@@ -62,32 +62,49 @@ function flyerWrap(ctx,text,width){const clean=String(text||'').replace(/\s+/g,'
 function flyerLimit(ctx,lines,max,width){if(lines.length<=max)return lines;const out=lines.slice(0,max);let end=out[max-1];while(end&&ctx.measureText(end+'…').width>width)end=end.slice(0,-1);out[max-1]=end.trimEnd()+'…';return out}
 function flyerText(ctx,text,x,y,width,size,maxLines,weight='400',color='#18392b',lineHeight=1.2,font='Arial, sans-serif'){ctx.font=weight+' '+size+'px '+font;ctx.fillStyle=color;const lines=flyerLimit(ctx,flyerWrap(ctx,text,width),maxLines,width);for(const line of lines){ctx.fillText(line,x,y);y+=size*lineHeight}return y}
 function loadFlyerPhoto(src){return new Promise((resolve,reject)=>{const im=new Image();im.onload=()=>resolve(im);im.onerror=()=>reject(Error('No se pudo abrir la fotografía guardada.'));im.src=src})}
+function flyerRoundedPath(g,x,y,w,h,r){
+ r=Math.min(r,w/2,h/2);g.beginPath();g.moveTo(x+r,y);g.lineTo(x+w-r,y);g.quadraticCurveTo(x+w,y,x+w,y+r);g.lineTo(x+w,y+h-r);g.quadraticCurveTo(x+w,y+h,x+w-r,y+h);g.lineTo(x+r,y+h);g.quadraticCurveTo(x,y+h,x,y+h-r);g.lineTo(x,y+r);g.quadraticCurveTo(x,y,x+r,y);g.closePath();
+}
 function drawFlyer(p,im){
  const c=document.createElement('canvas');c.width=1080;c.height=1350;
  const g=c.getContext('2d');if(!g)throw Error('No se pudo preparar el flyer.');
- g.textBaseline='top';g.textAlign='left';g.fillStyle='#f5f6ee';g.fillRect(0,0,1080,1350);
- // Brand bar and a generous photograph, without text over the plant.
- g.fillStyle='#173e2d';g.fillRect(0,0,1080,92);
- g.textAlign='center';g.font='700 37px Arial, sans-serif';g.fillStyle='#fff';g.fillText('V I V A R I U M',540,29);g.textAlign='left';
- const photoY=92,photoH=790,iw=im.naturalWidth||im.width,ih=im.naturalHeight||im.height;
- const crop=Math.max(1080/iw,photoH/ih),sw=1080/crop,sh=photoH/crop;
- g.drawImage(im,(iw-sw)/2,(ih-sh)/2,sw,sh,0,photoY,1080,photoH);
- g.fillStyle='#d5e6bc';g.fillRect(0,882,1080,8);
- // Compact museum-label typography. Long names can use a second line.
- const title=p.common||p.scientific||'Planta';let y=921,ts=82;
- g.font='700 '+ts+'px Georgia, serif';while(ts>58&&flyerWrap(g,title,976).length>1){ts-=4;g.font='700 '+ts+'px Georgia, serif'}
- if(flyerWrap(g,title,976).length>1)ts=48;
- y=flyerText(g,title,52,y,976,ts,2,'700','#183b2c',1.06,'Georgia, serif')+9;
- let sciSize=36;g.font='italic '+sciSize+'px Georgia, serif';if(flyerWrap(g,p.scientific||'',976).length>1)sciSize=29;
- y=flyerText(g,p.scientific||'',52,y,976,sciSize,2,'italic','#526b5a',1.12,'Georgia, serif')+10;
- const aliases=aliasText(p.aliases);if(aliases&&y+27<1139)y=flyerText(g,aliases,52,y,976,25,1,'400','#64766a',1.1)+7;
- // Two equally aligned data cells; no prose description or GPS in the image.
- g.fillStyle='#d6dfd1';g.fillRect(52,1144,976,2);
- const fields=[['Familia',p.family||'—'],['Categoría',p.category||'—']];
- for(let i=0;i<fields.length;i++){const x=52+i*500;g.fillStyle='#e6eddf';g.fillRect(x,1160,476,94);flyerText(g,fields[i][0],x+19,1172,438,22,1,'400','#526b5a');flyerText(g,fields[i][1],x+19,1202,438,30,1,'700','#183b2c')}
- g.fillStyle='#173e2d';g.fillRect(0,1270,1080,80);
- g.textAlign='center';g.font='400 30px Georgia, serif';g.fillStyle='#d8e8d6';g.fillText('Herbario personal',540,1294);g.textAlign='left';
- return c
+ const ivory='#f6f1e5',ink='#193c2e',muted='#587262',gold='#b8a16b';
+ g.textBaseline='top';g.textAlign='center';
+ const bg=g.createLinearGradient(0,0,1080,1350);bg.addColorStop(0,'#102e24');bg.addColorStop(1,'#294c39');g.fillStyle=bg;g.fillRect(0,0,1080,1350);
+ // Fine signature frame and understated editorial masthead.
+ g.strokeStyle=gold;g.lineWidth=1.5;flyerRoundedPath(g,24,24,1032,1302,27);g.stroke();
+ g.fillStyle=gold;g.fillRect(71,77,185,1.5);g.fillRect(824,77,185,1.5);
+ g.font='600 37px Georgia, serif';g.fillStyle=ivory;g.fillText('V I V A R I U M',540,55);
+ // The personal photograph is the focus. No additional text covers it.
+ const px=48,py=125,pw=984,ph=744,iw=im.naturalWidth||im.width,ih=im.naturalHeight||im.height;
+ if(!iw||!ih)throw Error('La fotografía no tiene un tamaño válido.');
+ g.save();flyerRoundedPath(g,px,py,pw,ph,19);g.clip();
+ const k=Math.max(pw/iw,ph/ih),sw=pw/k,sh=ph/k;
+ g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';g.drawImage(im,(iw-sw)/2,(ih-sh)/2,sw,sh,px,py,pw,ph);g.restore();
+ g.strokeStyle='#c9b782';g.lineWidth=2;flyerRoundedPath(g,px,py,pw,ph,19);g.stroke();
+ // Warm ivory museum label: common name, scientific name and taxonomy.
+ g.fillStyle=ivory;flyerRoundedPath(g,48,885,984,360,19);g.fill();
+ g.fillStyle=gold;g.fillRect(491,908,98,2);
+ const title=p.common||p.scientific||'Planta';let y=925,ts=75;
+ g.font='700 '+ts+'px Georgia, serif';while(ts>55&&flyerWrap(g,title,900).length>1){ts-=4;g.font='700 '+ts+'px Georgia, serif'}
+ if(flyerWrap(g,title,900).length>1)ts=47;
+ g.textAlign='center';y=flyerText(g,title,540,y,900,ts,2,'700',ink,1.05,'Georgia, serif')+7;
+ const scientific=p.scientific||'';let sci=35;g.font='italic '+sci+'px Georgia, serif';if(flyerWrap(g,scientific,900).length>1)sci=28;
+ y=flyerText(g,scientific,540,y,900,sci,2,'italic',muted,1.12,'Georgia, serif')+8;
+ const aliases=aliasText(p.aliases);if(aliases&&y+27<=1140)flyerText(g,aliases,540,y,900,25,1,'400','#6a776b',1.1);
+ // Flat aligned taxonomy instead of heavy UI-style boxes.
+ g.fillStyle='#cfc8ad';g.fillRect(90,1148,900,1.5);g.fillRect(540,1169,1.5,52);
+ const fields=[['FAMILIA',p.family||'—'],['CATEGORÍA',p.category||'—']];
+ for(let i=0;i<fields.length;i++){
+   const x=i===0?315:765;
+   flyerText(g,fields[i][0],x,1168,410,20,1,'600','#6d7868',1.1);
+   let valueSize=33;g.font='700 '+valueSize+'px Georgia, serif';while(valueSize>24&&flyerWrap(g,fields[i][1],410).length>1){valueSize-=2;g.font='700 '+valueSize+'px Georgia, serif'}
+   flyerText(g,fields[i][1],x,1194,410,valueSize,1,'700',ink,1.1,'Georgia, serif');
+ }
+ // Footer is exclusively the requested herbario personal signature.
+ g.textAlign='center';g.font='italic 30px Georgia, serif';g.fillStyle=ivory;g.fillText('Herbario personal',540,1272);
+ g.fillStyle=gold;g.fillRect(248,1289,100,1.5);g.fillRect(732,1289,100,1.5);
+ g.textAlign='left';return c
 }
 async function copyPlantDescription(p,button){
  const value=String(p.description||'');if(!value.trim())return;
