@@ -68,42 +68,44 @@ function flyerRoundedPath(g,x,y,w,h,r){
 function drawFlyer(p,im){
  const c=document.createElement('canvas');c.width=1080;c.height=1350;
  const g=c.getContext('2d');if(!g)throw Error('No se pudo preparar el flyer.');
- const ivory='#f6f1e5',ink='#193c2e',muted='#587262',gold='#b8a16b';
+ const ivory='#f3efe2',ink='#183c2f',muted='#547063',gold='#b9a168',sans='Arial, Helvetica, sans-serif';
  g.textBaseline='top';g.textAlign='center';
- const bg=g.createLinearGradient(0,0,1080,1350);bg.addColorStop(0,'#102e24');bg.addColorStop(1,'#294c39');g.fillStyle=bg;g.fillRect(0,0,1080,1350);
- // Fine signature frame and understated editorial masthead.
- g.strokeStyle=gold;g.lineWidth=1.5;flyerRoundedPath(g,24,24,1032,1302,27);g.stroke();
- g.fillStyle=gold;g.fillRect(71,77,185,1.5);g.fillRect(824,77,185,1.5);
- g.font='600 37px Georgia, serif';g.fillStyle=ivory;g.fillText('V I V A R I U M',540,55);
- // The personal photograph is the focus. No additional text covers it.
- const px=48,py=125,pw=984,ph=744,iw=im.naturalWidth||im.width,ih=im.naturalHeight||im.height;
+ const bg=g.createLinearGradient(0,0,0,1350);
+ bg.addColorStop(0,'#0e2920');bg.addColorStop(.16,'#183b2e');bg.addColorStop(1,'#183b2e');
+ g.fillStyle=bg;g.fillRect(0,0,1080,1350);
+ // Fine frame, modern sans-serif masthead and clean symmetry.
+ g.strokeStyle=gold;g.lineWidth=2;flyerRoundedPath(g,24,18,1032,1314,32);g.stroke();
+ g.fillStyle=gold;g.fillRect(73,82,251,2);g.fillRect(756,82,251,2);
+ g.font='600 49px '+sans;g.fillStyle=ivory;g.fillText('V I V A R I U M',540,58);
+ // Original photograph, centered and never replaced with a reference image.
+ const px=50,py=144,pw=980,ph=650,iw=im.naturalWidth||im.width,ih=im.naturalHeight||im.height;
  if(!iw||!ih)throw Error('La fotografía no tiene un tamaño válido.');
- g.save();flyerRoundedPath(g,px,py,pw,ph,19);g.clip();
+ g.save();flyerRoundedPath(g,px,py,pw,ph,23);g.clip();
  const k=Math.max(pw/iw,ph/ih),sw=pw/k,sh=ph/k;
  g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';g.drawImage(im,(iw-sw)/2,(ih-sh)/2,sw,sh,px,py,pw,ph);g.restore();
- g.strokeStyle='#c9b782';g.lineWidth=2;flyerRoundedPath(g,px,py,pw,ph,19);g.stroke();
- // Warm ivory museum label: common name, scientific name and taxonomy.
- g.fillStyle=ivory;flyerRoundedPath(g,48,885,984,360,19);g.fill();
- g.fillStyle=gold;g.fillRect(491,908,98,2);
- const title=p.common||p.scientific||'Planta';let y=925,ts=75;
- g.font='700 '+ts+'px Georgia, serif';while(ts>55&&flyerWrap(g,title,900).length>1){ts-=4;g.font='700 '+ts+'px Georgia, serif'}
- if(flyerWrap(g,title,900).length>1)ts=47;
- g.textAlign='center';y=flyerText(g,title,540,y,900,ts,2,'700',ink,1.05,'Georgia, serif')+7;
- const scientific=p.scientific||'';let sci=35;g.font='italic '+sci+'px Georgia, serif';if(flyerWrap(g,scientific,900).length>1)sci=28;
- y=flyerText(g,scientific,540,y,900,sci,2,'italic',muted,1.12,'Georgia, serif')+8;
- const aliases=aliasText(p.aliases);if(aliases&&y+27<=1140)flyerText(g,aliases,540,y,900,25,1,'400','#6a776b',1.1);
- // Flat aligned taxonomy instead of heavy UI-style boxes.
- g.fillStyle='#cfc8ad';g.fillRect(90,1148,900,1.5);g.fillRect(540,1169,1.5,52);
+ g.strokeStyle='#c9b782';g.lineWidth=2.2;flyerRoundedPath(g,px,py,pw,ph,23);g.stroke();
+ // Larger, airy information card, matching the visual reference.
+ g.fillStyle=ivory;flyerRoundedPath(g,50,814,980,433,23);g.fill();
+ g.fillStyle=gold;g.fillRect(492,838,96,2.5);
+ const title=p.common||p.scientific||'Planta';let y=863,ts=68;
+ g.font='700 '+ts+'px '+sans;while(ts>54&&flyerWrap(g,title,906).length>1){ts-=2;g.font='700 '+ts+'px '+sans}
+ if(flyerWrap(g,title,906).length>1)ts=44;
+ const titleLines=flyerWrap(g,title,906).length;
+ y=flyerText(g,title,540,y,906,ts,2,'700',ink,1.08,sans)+(titleLines>1?6:13);
+ const scientific=p.scientific||'';let sci=43;g.font='italic '+sci+'px '+sans;if(flyerWrap(g,scientific,906).length>1)sci=30;
+ y=flyerText(g,scientific,540,y,906,sci,2,'italic',muted,1.1,sans)+13;
+ const aliases=aliasText(p.aliases);if(aliases&&y+34<1080)flyerText(g,aliases,540,y,906,32,1,'400','#718073',1.1,sans);
+ // Taxonomy, with ample spacing and a discreet vertical separator.
+ g.fillStyle='#c8c2ac';g.fillRect(86,1085,908,2);g.fillRect(539,1123,2,92);
  const fields=[['FAMILIA',p.family||'—'],['CATEGORÍA',p.category||'—']];
  for(let i=0;i<fields.length;i++){
-   const x=i===0?315:765;
-   flyerText(g,fields[i][0],x,1168,410,20,1,'600','#6d7868',1.1);
-   let valueSize=33;g.font='700 '+valueSize+'px Georgia, serif';while(valueSize>24&&flyerWrap(g,fields[i][1],410).length>1){valueSize-=2;g.font='700 '+valueSize+'px Georgia, serif'}
-   flyerText(g,fields[i][1],x,1194,410,valueSize,1,'700',ink,1.1,'Georgia, serif');
+   const x=i===0?341:739;
+   flyerText(g,fields[i][0],x,1114,382,28,1,'400','#718073',1.1,sans);
+   let valueSize=42;g.font='700 '+valueSize+'px '+sans;while(valueSize>27&&flyerWrap(g,fields[i][1],382).length>1){valueSize-=1;g.font='700 '+valueSize+'px '+sans}
+   flyerText(g,fields[i][1],x,1172,382,valueSize,1,'700',ink,1.08,sans);
  }
- // Footer is exclusively the requested herbario personal signature.
- g.textAlign='center';g.font='italic 30px Georgia, serif';g.fillStyle=ivory;g.fillText('Herbario personal',540,1272);
- g.fillStyle=gold;g.fillRect(248,1289,100,1.5);g.fillRect(732,1289,100,1.5);
+ g.textAlign='center';g.font='italic 39px '+sans;g.fillStyle=ivory;g.fillText('Herbario personal',540,1279);
+ g.fillStyle=gold;g.fillRect(73,1300,239,2);g.fillRect(768,1300,239,2);
  g.textAlign='left';return c
 }
 async function copyPlantDescription(p,button){
